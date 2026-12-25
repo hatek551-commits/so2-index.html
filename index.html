@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SO2 Case Simulator PRO</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">SO2 <span>CASE SIM</span></div>
+  <div class="bal"><span id="gold">1000.00</span> G</div>
+</header>
+
+<!-- TAB 1: CASES -->
+<div id="t-cases" class="tab active">
+  <!-- Screen 1: Showcase -->
+  <div id="cases-showcase">
+    <div class="sec-title">Выбери кейс</div>
+    <div class="cases-grid" id="cases-list"></div>
+  </div>
+
+  <!-- Screen 2: Selected Case -->
+  <div id="case-room" style="display:none;">
+    <div class="room-top">
+      <button class="btn-back" onclick="backToCases()">← К кейсам</button>
+      <div class="room-title" id="room-name">Origin Case</div>
+      <div class="multi-sel">
+        <button class="m-btn active" onclick="setMulti(1, this)">x1</button>
+        <button class="m-btn" onclick="setMulti(5, this)">x5</button>
+        <button class="m-btn" onclick="setMulti(10, this)">x10</button>
+      </div>
+    </div>
+
+    <div class="roulette-wrap" id="roulette-box">
+      <div class="pointer"></div>
+      <div class="track" id="track"></div>
+    </div>
+
+    <button class="btn btn-open" id="open-btn" onclick="handleSpinBtn()">Открыть (100 G)</button>
+
+    <div class="sec-title">Содержимое кейса:</div>
+    <div class="items-grid" id="case-preview"></div>
+  </div>
+</div>
+
+<!-- TAB 2: INVENTORY -->
+<div id="t-inv" class="tab">
+  <div class="inv-bar">
+    <div>Скинов: <b id="inv-count">0</b></div>
+    <button class="btn-danger" onclick="sellAll()">Продать всё (<span id="inv-total">0</span> G)</button>
+  </div>
+  <div class="items-grid" id="inv-grid"></div>
+</div>
+
+<!-- TAB 3: UPGRADE -->
+<div id="t-upg" class="tab">
+  <div class="upg-arena">
+    <div class="upg-slots">
+      <div class="upg-slot" id="upg-src" onclick="openUpgPicker('src')">
+        <div class="slot-lbl">1. Твой скин</div>
+        <div class="slot-body" id="upg-src-body">Нажми, чтобы выбрать</div>
+      </div>
+      <div class="upg-wheel-wrap">
+        <svg viewBox="0 0 120 120" class="upg-svg">
+          <circle cx="60" cy="60" r="50" class="upg-bg-ring"/>
+          <circle cx="60" cy="60" r="50" class="upg-chance-ring" id="upg-ring"/>
+        </svg>
+        <div class="upg-arrow-wrap" id="upg-arrow">
+          <div class="upg-arrow">▲</div>
+        </div>
+        <div class="upg-pct" id="upg-pct">0%</div>
+      </div>
+      <div class="upg-slot" id="upg-dst" onclick="openUpgPicker('dst')">
+        <div class="slot-lbl">2. Цель</div>
+        <div class="slot-body" id="upg-dst-body">Нажми, чтобы выбрать</div>
+      </div>
+    </div>
+
+    <div class="mult-row">
+      <button class="x-btn" onclick="setUpgMult(1.5)">x1.5</button>
+      <button class="x-btn" onclick="setUpgMult(2)">x2</button>
+      <button class="x-btn" onclick="setUpgMult(3)">x3</button>
+      <button class="x-btn" onclick="setUpgMult(5)">x5</button>
+      <button class="x-btn" onclick="setUpgMult(10)">x10</button>
+    </div>
+
+    <button class="btn btn-open" id="upg-btn" onclick="startUpgrade()">Апгрейд</button>
+  </div>
+</div>
+
+<!-- TAB 4: CRAFT -->
+<div id="t-craft" class="tab">
+  <div class="box-panel">
+    <div class="craft-head">
+      <div>Контракт (<span id="craft-cnt">0</span>/10)</div>
+      <button class="btn-mini" onclick="clearCraft()">Очистить</button>
+    </div>
+    <div class="craft-slots" id="craft-slots"></div>
+    <button class="btn btn-open" id="craft-btn" onclick="doCraft()" disabled>Подписать контракт</button>
+  </div>
+  <div class="sec-title">Выбери 10 скинов из инвентаря:</div>
+  <div class="items-grid" id="craft-inv"></div>
+</div>
+
+<!-- TAB 5: INDEX & ACHIEVEMENTS -->
+<div id="t-more" class="tab">
+  <div class="sub-tabs">
+    <button class="s-tab active" onclick="setSubTab('ach', this)">🏆 Достижения (<span id="ach-stat">0/0</span>)</button>
+    <button class="s-tab" onclick="setSubTab('idx', this)">📖 Индекс (<span id="idx-stat">0/0</span>)</button>
+    <button class="s-tab" onclick="setSubTab('bonus', this)">🎁 Бонусы</button>
+  </div>
+
+  <div id="sub-ach" class="sub-view active">
+    <div id="ach-list"></div>
+  </div>
+
+  <div id="sub-idx" class="sub-view" style="display:none;">
+    <div class="items-grid" id="idx-grid"></div>
+  </div>
+
+  <div id="sub-bonus" class="sub-view" style="display:none;">
+    <div class="box-panel">
+      <div class="panel-title">Бесплатная голда</div>
+      <button class="btn btn-open" onclick="clickGold()">Тапнуть (+25.00 G)</button>
+    </div>
+    <div class="box-panel">
+      <div class="panel-title">Промокоды</div>
+      <input type="text" id="promo-in" placeholder="Введи промокод...">
+      <button class="btn btn-sec" onclick="usePromo()">Активировать</button>
+    </div>
+    <div class="box-panel" style="text-align:center;">
+      <button class="btn-reset" onclick="resetSave()">Сбросить весь прогресс</button>
+    </div>
+  </div>
+</div>
+
+<!-- SINGLE / MULTI DROP MODAL -->
+<div class="modal" id="win-modal">
+  <div class="modal-box" id="modal-border">
+    <div id="single-win-view">
+      <div class="win-rar" id="win-rarity">ARCANE</div>
+      <div id="win-svg"></div>
+      <div class="win-title" id="win-name">Karambit "Gold"</div>
+      <div class="win-cost" id="win-price">15000 G</div>
+      <div class="win-badge" id="win-profit">WIN • ОКУП</div>
+      <div class="modal-btns">
+        <button class="btn btn-sec" onclick="closeModal()">Оставить</button>
+        <button class="btn btn-open" onclick="sellWon()">Продать</button>
+      </div>
+    </div>
+
+    <div id="multi-win-view" style="display:none;">
+      <div class="win-rar" style="color:var(--gold);">ДРОП С КЕЙСОВ</div>
+      <div class="multi-grid" id="multi-grid"></div>
+      <div class="win-badge" id="multi-profit">WIN</div>
+      <div class="modal-btns">
+        <button class="btn btn-sec" onclick="closeModal()">Оставить всё</button>
+        <button class="btn btn-open" onclick="sellMultiWon()">Продать всё (<span id="multi-sum">0</span> G)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UPGRADE PICKER MODAL -->
+<div class="modal" id="pick-modal">
+  <div class="modal-box" style="max-width:360px;">
+    <div class="craft-head">
+      <b id="pick-title">Выбор скина</b>
+      <button class="btn-mini" onclick="closePickModal()">✕</button>
+    </div>
+    <div class="items-grid pick-scroll" id="pick-grid"></div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="setTab('cases', this)">📦<span>Кейсы</span></button>
+  <button onclick="setTab('inv', this)">🎒<span>Инвентарь</span></button>
+  <button onclick="setTab('upg', this)">⚡<span>Апгрейд</span></button>
+  <button onclick="setTab('craft', this)">♻️<span>Крафт</span></button>
+  <button onclick="setTab('more', this)">🏆<span>Прогресс</span></button>
+</nav>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
